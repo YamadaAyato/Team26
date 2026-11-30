@@ -1,10 +1,10 @@
-
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 
 /// <summary>
 ///     上方から照らすFreeformライトと照射範囲を制御する。
 /// </summary>
+[ExecuteAlways]
 public class OverheadLightController : MonoBehaviour
 {
     private const int ELLIPSE_SEGMENT_COUNT = 32;
@@ -16,10 +16,8 @@ public class OverheadLightController : MonoBehaviour
     }
 
     [Header("実際のライト")]
-    [SerializeField] private Light2D _overheadLight;
-
-    [Header("地面の照射範囲")]
-    [SerializeField] private Transform _lightArea;
+    [SerializeField, Tooltip("制御する上方ライト。")]
+    private Light2D _overheadLight;
 
     [Header("移動設定")]
     [SerializeField, Tooltip("初期位置から左右それぞれに移動する最大距離。")]
@@ -41,76 +39,45 @@ public class OverheadLightController : MonoBehaviour
     private Vector3 _startPosition;
     private float _elapsedTime;
 
-
-    /// <summary>
-    ///     ライトの照射範囲の横幅を取得する。
-    /// </summary>
     public float LightWidth => _lightWidth;
-
-    /// <summary>
-    ///     ライトの照射範囲の高さを取得する。
-    /// </summary>
     public float LightHeight => _lightHeight;
-    /// <summary>
-    ///     上方ライトのLight2Dを取得する。
-    /// </summary>
     public Light2D OverheadLight => _overheadLight;
 
     /// <summary>
     ///     指定した位置が上方ライトの照射範囲内か判定する。
     /// </summary>
-    /// <param name="targetPosition">判定する位置。</param>
-    /// <returns>照射範囲内ならtrue。</returns>
     public bool IsPositionInsideLightArea(Vector2 targetPosition)
     {
-        Vector3 localPosition =
-            transform.InverseTransformPoint(targetPosition);
+        if (_overheadLight == null)
+        {
+            return false;
+        }
 
-        // Freeform LightのFalloff分も判定範囲に加える。
+        Vector3 localPosition = transform.InverseTransformPoint(targetPosition);
+
         float falloff = _overheadLight.shapeLightFalloffSize;
-
         float radiusX = _lightWidth * 0.5f + falloff;
         float radiusY = _lightHeight * 0.5f + falloff;
 
         float normalizedX = localPosition.x / radiusX;
         float normalizedY = localPosition.y / radiusY;
 
-        return normalizedX * normalizedX +
-               normalizedY * normalizedY <= 1f;
+        return normalizedX * normalizedX + normalizedY * normalizedY <= 1f;
     }
 
-
-    /// <summary>
-    ///     Inspectorの設定変更を反映する。
-    /// </summary>
-    private void OnValidate()
-    {
-        if (_lightArea == null || _overheadLight == null)
-        {
-            return;
-        }
-
-        ApplyLightSize();
-    }
-
-    /// <summary>
-    ///     最初に配置された位置を移動の基準として保存する。
-    /// </summary>
     private void Awake()
     {
         _startPosition = transform.position;
     }
 
-    /// <summary>
-    ///     ライトの参照を確認して照射範囲を設定する。
-    /// </summary>
     private void Start()
     {
-        if (_lightArea == null || _overheadLight == null)
+        if (_overheadLight == null)
         {
             Debug.LogError(
-                $"[{nameof(OverheadLightController)}] ライトまたはLightAreaが設定されていません。",
-                this);
+                $"[{nameof(OverheadLightController)}] ライトが設定されていません。",
+                this
+            );
 
             enabled = false;
             return;
@@ -119,11 +86,23 @@ public class OverheadLightController : MonoBehaviour
         ApplyLightSize();
     }
 
-    /// <summary>
-    ///     ライトの経過時間を使って親オブジェクトを指定方向に移動させる。
-    /// </summary>
+    private void OnValidate()
+    {
+        if (_overheadLight == null)
+        {
+            return;
+        }
+
+        ApplyLightSize();
+    }
+
     private void Update()
     {
+        if (!Application.isPlaying)
+        {
+            return;
+        }
+
         _elapsedTime += Time.deltaTime;
 
         float movement =
@@ -140,12 +119,14 @@ public class OverheadLightController : MonoBehaviour
     }
 
     /// <summary>
-    ///     楕円形のFreeformライトを生成する。
+    ///     Inspectorの設定に合わせてライトの形状を更新する。
     /// </summary>
     private void ApplyLightSize()
     {
-        _lightArea.localScale =
-            new Vector3(_lightWidth, _lightHeight, 1f);
+        if (_overheadLight == null)
+        {
+            return;
+        }
 
         Vector3[] shapePath = new Vector3[ELLIPSE_SEGMENT_COUNT];
 
@@ -154,13 +135,13 @@ public class OverheadLightController : MonoBehaviour
 
         for (int i = 0; i < ELLIPSE_SEGMENT_COUNT; i++)
         {
-            float angle =
-                2f * Mathf.PI * i / ELLIPSE_SEGMENT_COUNT;
+            float angle = 2f * Mathf.PI * i / ELLIPSE_SEGMENT_COUNT;
 
             shapePath[i] = new Vector3(
                 Mathf.Cos(angle) * radiusX,
                 Mathf.Sin(angle) * radiusY,
-                0f);
+                0f
+            );
         }
 
         _overheadLight.SetShapePath(shapePath);
