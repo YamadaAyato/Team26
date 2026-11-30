@@ -11,10 +11,10 @@ public class LightHitDetector : MonoBehaviour
 
     [Header("判定範囲")]
     [SerializeField, Tooltip("プレイヤー全体の警告判定範囲。")]
-    private PolygonCollider2D _bodyWarningArea;
+    private Collider2D _bodyWarningArea;
 
     [SerializeField, Tooltip("プレイヤーの中心の死亡判定範囲。")]
-    private CircleCollider2D _centerDeathArea;
+    private Collider2D _centerDeathArea;
 
     [Header("ライト設定")]
     [SerializeField, Tooltip("判定対象の横向きライト。")]
